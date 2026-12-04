@@ -195,6 +195,27 @@ defmodule ZoiPhoenixSwagger.ParameterBuilderTest do
              )
     end
 
+    test "orders parameters by key name, including nested fields", %{path: path} do
+      schema =
+        Zoi.map(%{
+          zeta: Zoi.string(),
+          filter: Zoi.map(%{status: Zoi.string(), category: Zoi.string(), active: Zoi.boolean()}),
+          alpha: Zoi.string(),
+          middle: Zoi.integer()
+        })
+
+      result = ZoiPhoenixSwagger.parameters(path, schema)
+
+      assert [
+               "alpha",
+               "filter[active]",
+               "filter[category]",
+               "filter[status]",
+               "middle",
+               "zeta"
+             ] == Enum.map(result.operation.parameters, & &1.name)
+    end
+
     # Phase 5: Array Types
 
     test "converts array of strings to array parameter", %{path: path} do

@@ -65,8 +65,12 @@ defmodule ZoiPhoenixSwagger do
     |> PhoenixSwagger.to_json()
   end
 
+  # Properties are iterated sorted by key name: small atom-keyed maps iterate in
+  # atom-creation order (OTP 26+), which differs between VM boots.
   defp build_params(properties, required, path, metadata_map, path_object) do
-    Enum.reduce(properties, path_object, fn {key, prop_schema}, acc ->
+    properties
+    |> Enum.sort_by(fn {key, _schema} -> to_string(key) end)
+    |> Enum.reduce(path_object, fn {key, prop_schema}, acc ->
       if doc_hidden?(metadata_map, path ++ [key]) do
         acc
       else
