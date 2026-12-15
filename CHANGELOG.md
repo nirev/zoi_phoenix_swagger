@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Body schema definitions (`schema_definition/1`) document `Zoi.nullable/1` fields as the inner type with `x-nullable: true`. Before this they were untyped. String properties also carry `maxLength`, `minLength` and `pattern`. Query and path parameters are unchanged.
+
 ### Changed
 
 - Bumped Zoi to 0.20. Nullable and union fields now keep the inner type's description, example and constraints in the generated docs.
