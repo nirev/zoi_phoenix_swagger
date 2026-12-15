@@ -120,6 +120,38 @@ defmodule ZoiPhoenixSwagger.SchemaDefinitionTest do
       assert expected == ZoiPhoenixSwagger.schema_definition(zoi_schema)
     end
 
+    test "infers enum types from non-string values" do
+      zoi_schema =
+        Zoi.map(%{
+          direction: Zoi.enum([:asc, :desc]),
+          page_size: Zoi.enum([10, 25]),
+          ratio: Zoi.enum([0.5, 1]),
+          tags: Zoi.array(Zoi.enum([:a, :b])),
+          sort: Zoi.map(%{order: Zoi.enum([:asc, :desc])})
+        })
+
+      assert %{
+               "type" => "object",
+               "required" => ["direction", "page_size", "ratio", "sort", "tags"],
+               "properties" => %{
+                 "direction" => %{"type" => "string", "enum" => ["asc", "desc"]},
+                 "page_size" => %{"type" => "integer", "enum" => [10, 25]},
+                 "ratio" => %{"type" => "number", "enum" => [0.5, 1]},
+                 "tags" => %{
+                   "type" => "array",
+                   "items" => %{"type" => "string", "enum" => ["a", "b"]}
+                 },
+                 "sort" => %{
+                   "type" => "object",
+                   "required" => ["order"],
+                   "properties" => %{
+                     "order" => %{"type" => "string", "enum" => ["asc", "desc"]}
+                   }
+                 }
+               }
+             } == ZoiPhoenixSwagger.schema_definition(zoi_schema)
+    end
+
     test "handles datetime format" do
       zoi_schema =
         Zoi.map(%{

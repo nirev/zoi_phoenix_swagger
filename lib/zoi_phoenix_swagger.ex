@@ -23,7 +23,7 @@ defmodule ZoiPhoenixSwagger do
   """
   @spec parameters(PathObject.t(), Zoi.schema()) :: PathObject.t()
   def parameters(path_object, zoi_schema) do
-    json_schema = Zoi.to_json_schema(zoi_schema)
+    json_schema = zoi_schema |> Zoi.to_json_schema() |> infer_enum_types()
     metadata_map = extract_metadata(zoi_schema)
 
     build_params(
@@ -54,7 +54,7 @@ defmodule ZoiPhoenixSwagger do
   """
   @spec schema_definition(Zoi.schema()) :: map()
   def schema_definition(zoi_schema) do
-    json_schema = Zoi.to_json_schema(zoi_schema)
+    json_schema = zoi_schema |> Zoi.to_json_schema() |> infer_enum_types()
     metadata_map = extract_metadata(zoi_schema)
     json_schema = filter_doc_fields(json_schema, metadata_map, [])
 
@@ -107,6 +107,35 @@ defmodule ZoiPhoenixSwagger do
     opts = maybe_add_opt(opts, :example, prop_schema[:example])
 
     Path.parameter(path_object, name, location, type, description, opts)
+  end
+
+  # Zoi only emits `type: "string"` for enums whose values are all binaries.
+  # Swagger 2.0 requires a type on parameters, so infer it from the values
+  # (atoms serialize as strings). Mixed-type enums stay untyped.
+  defp infer_enum_types(%{enum: [_ | _] = values} = schema) when not is_map_key(schema, :type) do
+    schema = Map.new(schema, fn {key, value} -> {key, infer_enum_types(value)} end)
+
+    case enum_type(values) do
+      nil -> schema
+      type -> Map.put(schema, :type, type)
+    end
+  end
+
+  defp infer_enum_types(schema) when is_map(schema) and not is_struct(schema) do
+    Map.new(schema, fn {key, value} -> {key, infer_enum_types(value)} end)
+  end
+
+  defp infer_enum_types(list) when is_list(list), do: Enum.map(list, &infer_enum_types/1)
+  defp infer_enum_types(other), do: other
+
+  defp enum_type(values) do
+    cond do
+      Enum.all?(values, &is_boolean/1) -> :boolean
+      Enum.all?(values, &(is_binary(&1) or is_atom(&1))) -> :string
+      Enum.all?(values, &is_integer/1) -> :integer
+      Enum.all?(values, &is_number/1) -> :number
+      true -> nil
+    end
   end
 
   # Extract metadata from Zoi schema into a map keyed by path

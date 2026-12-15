@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Bumped Zoi to 0.20. Nullable and union fields now keep the inner type's description, example and constraints in the generated docs.
+- Enum types are inferred from their values when Zoi doesn't give one: atom enums are `string`, integer enums `integer`, other numeric enums `number`, boolean enums `boolean`. Before this, integer enums were documented as `string`, and on Zoi 0.19+ atom enums had no type at all.
+
 ## [0.1.2] - 2026-12-04
 
 ### Changed

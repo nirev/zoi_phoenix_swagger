@@ -89,6 +89,48 @@ defmodule ZoiPhoenixSwagger.ParameterBuilderTest do
              )
     end
 
+    test "infers enum parameter types from atom, keyword, integer and boolean values",
+         %{path: path} do
+      schema =
+        Zoi.map(%{
+          direction: Zoi.enum([:asc, :desc]),
+          level: Zoi.enum(low: "lo", high: "hi"),
+          page_size: Zoi.enum([10, 25, 50]),
+          flag: Zoi.enum([true, false])
+        })
+
+      result = ZoiPhoenixSwagger.parameters(path, schema)
+
+      assert [
+               %{name: "direction", in: :query, type: :string, enum: [:asc, :desc]},
+               %{name: "flag", in: :query, type: :boolean, enum: [true, false]},
+               %{name: "level", in: :query, type: :string, enum: ["lo", "hi"]},
+               %{name: "page_size", in: :query, type: :integer, enum: [10, 25, 50]}
+             ] = result.operation.parameters
+    end
+
+    test "leaves mixed-type enums untyped", %{path: path} do
+      schema = Zoi.map(%{value: Zoi.enum([1, "one"])})
+
+      result = ZoiPhoenixSwagger.parameters(path, schema)
+
+      assert [%{name: "value", type: nil, enum: [1, "one"]}] = result.operation.parameters
+    end
+
+    test "infers the item type of an array of atom enums", %{path: path} do
+      schema = Zoi.map(%{statuses: Zoi.array(Zoi.enum([:active, :inactive]))})
+
+      result = ZoiPhoenixSwagger.parameters(path, schema)
+
+      assert [
+               %{
+                 name: "statuses",
+                 type: :array,
+                 items: %{type: :string, enum: [:active, :inactive]}
+               }
+             ] = result.operation.parameters
+    end
+
     test "converts datetime to string with date-time format", %{path: path} do
       schema = Zoi.map(%{created_at: Zoi.datetime()})
 
